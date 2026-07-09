@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>두근두근 밴드 데뷔 미연시</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: #111;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  color: #fff;
+}
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#game {
+  position: relative;
+  width: min(100vw, calc(100vh * 9 / 16), 430px);
+  aspect-ratio: 9 / 16;
+  background: #16182d;
+  overflow: hidden;
+  border-left: 1px solid rgba(255,255,255,0.14);
+  border-right: 1px solid rgba(255,255,255,0.14);
+}
+.bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: .52;
+}
+.scan {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,.035) 50%, rgba(0,0,0,.035) 50%);
+  background-size: 100% 4px;
+  mix-blend-mode: overlay;
+}
+#screen {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.top {
+  text-align: center;
+  flex: 0 0 auto;
+}
+.title {
+  font-size: 23px;
+  line-height: 1.15;
+  font-weight: 950;
+  letter-spacing: -.045em;
+  text-shadow: 0 3px 0 rgba(0,0,0,.45);
+}
+.progress {
+  display: inline-block;
+  margin-top: 9px;
+  padding: 6px 12px;
+  border: 2px solid rgba(255,255,255,.85);
+  border-radius: 999px;
+  background: rgba(0,0,0,.36);
+  font-size: 13px;
+  font-weight: 900;
+}
+.character {
+  flex: 1 1 auto;
+  min-height: 190px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  overflow: hidden;
+  filter: drop-shadow(0 8px 0 rgba(0,0,0,.35));
+}
+.portrait {
+  background: transparent;
+  max-width: 82%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.portrait.smile {
+  transform: scale(1.025);
+  filter: drop-shadow(0 0 12px rgba(255,255,255,.28));
+}
+.emoji-character {
+  font-size: 76px;
+  margin-bottom: 20px;
+}
+.dialogue {
+  flex: 0 0 auto;
+  min-height: 150px;
+  max-height: 35vh;
+  overflow-y: auto;
+  padding: 16px 15px;
+  background: rgba(0,0,0,.80);
+  border: 3px solid rgba(255,255,255,.92);
+  border-radius: 10px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.48);
+}
+.question {
+  font-size: 20px;
+  line-height: 1.34;
+  font-weight: 950;
+  letter-spacing: -.035em;
+  white-space: pre-line;
+  margin-bottom: 10px;
+}
+.desc {
+  font-size: 15px;
+  line-height: 1.58;
+  letter-spacing: -.025em;
+  white-space: pre-line;
+  color: rgba(255,255,255,.94);
+}
+.speaker {
+  display: block;
+  font-weight: 950;
+  margin-bottom: 6px;
+}
+.choices {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button {
+  width: 100%;
+  min-height: 54px;
+  border: 3px solid rgba(255,255,255,.95);
+  background: rgba(20,20,20,.92);
+  color: #fff;
+  border-radius: 9px;
+  box-shadow: 0 5px 0 rgba(0,0,0,.55);
+  font-size: 16px;
+  font-weight: 950;
+  letter-spacing: -.035em;
+  cursor: pointer;
+}
+button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgba(0,0,0,.55);
+}
+.next-button, .start-button {
+  background: rgba(255,255,255,.94);
+  color: #111;
+}
+.result-name {
+  font-size: 27px;
+  font-weight: 950;
+  margin-bottom: 10px;
+}
+.quote {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,.35);
+  font-weight: 950;
+}
+.debug {
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: .7;
+}
+
+/* 질문 화면 */
+#screen.question-mode .character {
+  display: none;
+}
+#screen.question-mode {
+  justify-content: flex-start;
+}
+#screen.question-mode .dialogue {
+  margin-top: 18px;
+  min-height: 185px;
+  max-height: none;
+  overflow: visible;
+}
+#screen.question-mode button {
+  min-height: 58px;
+}
+
+/* 이벤트/결과 */
+#screen.event-mode .character {
+  min-height: 260px;
+}
+#screen.result-mode .character {
+  flex: 0 1 270px;
+  min-height: 190px;
+  max-height: 270px;
+}
+#screen.result-mode .dialogue {
+  min-height: 210px;
+  max-height: 38vh;
+}
+
+/* 시작 화면 */
+.start-art { display: none; }
+#screen.start-mode {
+  padding: 0;
+  display: block;
+  background:
+    radial-gradient(circle at 50% 8%, rgba(255,255,255,.88) 0 8%, transparent 9%),
+    radial-gradient(ellipse at 23% 28%, rgba(255,255,255,.72) 0 10%, transparent 11%),
+    radial-gradient(ellipse at 77% 27%, rgba(255,255,255,.70) 0 10%, transparent 11%),
+    radial-gradient(ellipse at 50% 39%, rgba(255,255,255,.60) 0 18%, transparent 19%),
+    linear-gradient(180deg, #b8ddff 0%, #dcefff 50%, #9ebef7 100%);
+  overflow: hidden;
+}
+#screen.start-mode::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(rgba(255,255,255,.15) 50%, rgba(28,54,116,.08) 50%),
+    repeating-linear-gradient(90deg, rgba(39,65,146,.08) 0 2px, transparent 2px 8px);
+  background-size: 100% 4px, 8px 100%;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+#screen.start-mode::after {
+  content: "";
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: 0;
+  height: 42%;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at 15% 44%, rgba(255,255,255,.72) 0 15%, transparent 16%),
+    radial-gradient(ellipse at 37% 35%, rgba(255,255,255,.66) 0 18%, transparent 19%),
+    radial-gradient(ellipse at 66% 42%, rgba(255,255,255,.68) 0 17%, transparent 18%),
+    radial-gradient(ellipse at 88% 30%, rgba(255,255,255,.62) 0 13%, transparent 14%),
+    linear-gradient(180deg, transparent 0%, rgba(79,122,217,.32) 58%, rgba(55,71,153,.56) 100%);
+  pointer-events: none;
+}
+#screen.start-mode .top,
+#screen.start-mode .character,
+#screen.start-mode .dialogue {
+  display: none !important;
+}
+#screen.start-mode .start-art {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+#screen.start-mode .choices {
+  position: absolute;
+  left: 50%;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: 176px;
+  padding: 0;
+  margin: 0;
+  z-index: 8;
+  display: block;
+}
+#screen.start-mode .start-button {
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 9px;
+  background: #fff;
+  color: #34428f;
+  border: 3px solid #34428f;
+  box-shadow: 0 6px 0 rgba(44,58,132,.34);
+  font-size: 13px;
+  font-weight: 950;
+}
+.byline {
+  position: absolute;
+  top: 30px;
+  width: 100%;
+  text-align: center;
+  color: #213166;
+  font-size: 13px;
+  font-weight: 900;
+  z-index: 4;
+}
+.logo-wrap {
+  position: absolute;
+  top: 92px;
+  width: 100%;
+  text-align: center;
+  z-index: 5;
+  filter: drop-shadow(0 7px 0 rgba(33,49,102,.28));
+}
+.logo-pink {
+  display: inline-block;
+  font-size: 50px;
+  line-height: .95;
+  font-weight: 1000;
+  color: #ff6f9c;
+  -webkit-text-stroke: 2px #8f314e;
+  text-shadow: 3px 0 #8f314e, -3px 0 #8f314e, 0 3px #8f314e, 0 -3px #8f314e;
+  animation: logoBounce 1.4s infinite steps(2);
+}
+.logo-blue {
+  margin-top: 10px;
+  font-size: 37px;
+  line-height: 1.02;
+  font-weight: 1000;
+  color: #263980;
+  -webkit-text-stroke: 2px #fff;
+  text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff;
+}
+@keyframes logoBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.heart {
+  position: absolute;
+  top: 5px;
+  font-size: 32px;
+  color: #ff4f86;
+  text-shadow: 2px 2px 0 #81294a;
+  animation: heartPop 1.05s infinite steps(2);
+}
+.heart-l { left: 66px; }
+.heart-r { right: 66px; animation-delay: .35s; }
+@keyframes heartPop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.18); }
+}
+.note {
+  position: absolute;
+  z-index: 5;
+  font-size: 25px;
+  font-weight: 900;
+  text-shadow: 2px 2px 0 rgba(255,255,255,.9);
+  animation: noteFloat 1.35s infinite steps(3);
+}
+.n1 { left: 54px; top: 405px; color: #ef456c; }
+.n2 { left: 112px; top: 345px; color: #35b86a; animation-delay:.25s; }
+.n3 { left: 280px; top: 360px; color: #a05cff; animation-delay:.45s; }
+.n4 { right: 112px; top: 338px; color: #ff8b24; animation-delay:.65s; }
+.n5 { right: 54px; top: 404px; color: #37bca2; animation-delay:.85s; }
+@keyframes noteFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.stage {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 390px;
+  width: 360px;
+  height: 275px;
+  transform: translateX(-50%);
+}
+.stage-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 96px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 4px, transparent 4px 12px),
+    linear-gradient(180deg, #38375f 0%, #20203d 100%);
+  border: 4px solid #171a35;
+  box-shadow: inset 0 10px rgba(255,255,255,.06), 0 8px 0 rgba(29,37,94,.25);
+}
+.member {
+  position: absolute;
+  bottom: 76px;
+  width: 54px;
+  height: 128px;
+  animation: bob .58s infinite steps(2);
+  z-index: 6;
+}
+.member .head {
+  position: absolute;
+  left: 15px;
+  top: 0;
+  width: 27px;
+  height: 27px;
+  background: #ffd0b2;
+  border: 3px solid #46354a;
+  border-radius: 8px;
+}
+.member .body {
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  width: 31px;
+  height: 48px;
+  border: 3px solid #46354a;
+  border-radius: 6px;
+}
+.member .legs {
+  position: absolute;
+  left: 17px;
+  top: 75px;
+  width: 22px;
+  height: 36px;
+  border-left: 6px solid #222a54;
+  border-right: 6px solid #222a54;
+}
+.vocalist { left: 20px; }
+.vocalist .head { background: #ffc1b9; }
+.vocalist .body { background: #f25d7c; }
+.vocalist .mic {
+  position: absolute;
+  right: -1px;
+  top: 42px;
+  width: 34px;
+  height: 6px;
+  background: #222a54;
+  border: 2px solid #fff;
+  transform: rotate(-22deg);
+}
+.guitarist { left: 90px; animation-delay:.2s; }
+.guitarist .head { background: #ffd9aa; }
+.guitarist .body { background: #fff; }
+.guitarist .guitar {
+  position: absolute;
+  left: 3px;
+  top: 54px;
+  width: 50px;
+  height: 20px;
+  background: #c44545;
+  border: 3px solid #333;
+  border-radius: 50%;
+  transform: rotate(18deg);
+  animation: strum .42s infinite steps(2);
+}
+.keyboardist { left: 154px; animation-delay:.1s; }
+.keyboardist .head { background: #f0c0c5; }
+.keyboardist .body { background: #7550bb; }
+.keyboardist .keyboard {
+  position: absolute;
+  left: -10px;
+  top: 76px;
+  width: 76px;
+  height: 18px;
+  background: #1b244e;
+  border: 3px solid #fff;
+}
+.bassist { left: 222px; animation-delay:.3s; }
+.bassist .body { background: #2e1d23; }
+.bassist .bass {
+  position: absolute;
+  left: -4px;
+  top: 50px;
+  width: 60px;
+  height: 18px;
+  background: #a65a2e;
+  border: 3px solid #333;
+  border-radius: 50%;
+  transform: rotate(-30deg);
+  animation: bassStrum .5s infinite steps(2);
+}
+.drummer { left: 296px; animation-delay:.15s; }
+.drummer .body { background: #e44848; height: 38px; }
+.drummer .drums {
+  position: absolute;
+  left: -8px;
+  top: 68px;
+  width: 68px;
+  height: 44px;
+  background:
+    radial-gradient(circle at 25% 35%, #fff 0 17%, transparent 18%),
+    radial-gradient(circle at 70% 35%, #fff 0 17%, transparent 18%),
+    radial-gradient(circle at 50% 85%, #f0e2d8 0 33%, transparent 34%);
+  animation: drumHit .48s infinite steps(2);
+}
+.stick {
+  position: absolute;
+  top: 43px;
+  width: 24px;
+  height: 4px;
+  background: #333;
+  border-radius: 99px;
+  animation: stickHit .48s infinite steps(2);
+}
+.s1 { left: 7px; transform: rotate(35deg); }
+.s2 { right: 5px; transform: rotate(-35deg); }
+@keyframes bob {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes strum {
+  0%,100% { transform: rotate(18deg) translateX(0); }
+  50% { transform: rotate(18deg) translateX(3px); }
+}
+@keyframes bassStrum {
+  0%,100% { transform: rotate(-30deg) translateX(0); }
+  50% { transform: rotate(-30deg) translateX(-3px); }
+}
+@keyframes drumHit {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+@keyframes stickHit {
+  0%,100% { translate: 0 0; }
+  50% { translate: 0 5px; }
+}
+@media (max-width: 390px) {
+  .logo-pink { font-size: 43px; }
+  .logo-blue { font-size: 31px; }
+  .heart-l { left: 52px; }
+  .heart-r { right: 52px; }
+  .stage { transform: translateX(-50%) scale(.94); }
+  #screen.start-mode .choices { width: 160px; }
+}
+
+</style>
+</head>
+<body>
+<main id="game">
+  <div id="bg" class="bg"></div>
+  <div class="scan"></div>
+  <audio id="startBgm" src="assets/start_bgm.mp3" loop preload="auto" autoplay></audio>
+  <section id="screen">
+    <div class="top">
+      <div class="title">두근두근<br>밴드 데뷔 미연시</div>
+      <div id="progress" class="progress"></div>
+    </div>
+
+    <div id="startArt" class="start-art">
+      <div class="byline">by wowrrr.mag</div>
+      <div class="logo-wrap">
+        <span class="heart heart-l">♥</span>
+        <div class="logo-pink">두근두근</div>
+        <div class="logo-blue">밴드 데뷔 시뮬레이션</div>
+        <span class="heart heart-r">♥</span>
+      </div>
+      <div class="note n1">♪</div><div class="note n2">♫</div><div class="note n3">♪</div><div class="note n4">♬</div><div class="note n5">♪</div>
+      <div class="stage">
+        <div class="member vocalist"><div class="head"></div><div class="body"></div><div class="legs"></div><div class="mic"></div></div>
+        <div class="member guitarist"><div class="head"></div><div class="body"></div><div class="legs"></div><div class="guitar"></div></div>
+        <div class="member keyboardist"><div class="head"></div><div class="body"></div><div class="keyboard"></div></div>
+        <div class="member bassist"><div class="head"></div><div class="body"></div><div class="legs"></div><div class="bass"></div></div>
+        <div class="member drummer"><div class="head"></div><div class="body"></div><div class="drums"></div><div class="stick s1"></div><div class="stick s2"></div></div>
+        <div class="stage-base"></div>
+      </div>
+    </div>
+
+    <div id="character" class="character"></div>
+    <div id="dialogue" class="dialogue"><div id="question" class="question"></div><div id="desc" class="desc"></div></div>
+    <div id="choices" class="choices"></div>
+  </section>
+</main>
+
+<script>
+
+const startBgm = document.getElementById("startBgm");
+let bgmPlaying = false;
+
+function playStartBgm() {
+  if (!startBgm || bgmPlaying) return;
+
+  startBgm.volume = 0.55;
+  const playPromise = startBgm.play();
+
+  if (playPromise && typeof playPromise.then === "function") {
+    playPromise.then(() => {
+      bgmPlaying = true;
+    }).catch(() => {
+      // 모바일 브라우저는 소리 있는 자동재생을 막을 수 있음.
+      // 이 경우 첫 터치 때 자동으로 재생 시도.
+    });
+  }
+}
+
+function stopStartBgm() {
+  if (!startBgm) return;
+  startBgm.pause();
+  startBgm.currentTime = 0;
+  bgmPlaying = false;
+}
+
+// 페이지 로드 직후 자동 재생 시도
+window.addEventListener("load", playStartBgm);
+
+// 모바일 자동재생 차단 대응: 첫 화면에서 사용자가 아무 곳이나 처음 터치하면 재생
+document.addEventListener("pointerdown", () => {
+  const isStartScreen = document.getElementById("screen").classList.contains("start-mode");
+  if (isStartScreen) playStartBgm();
+}, { once: true });
+
+const characters = {
+  yoon: { label:"윤마치", eventName:"윤지영", icon:"🎧", portrait:"assets/yoon_normal.png", smilePortrait:"assets/yoon_normal.png" },
+  han: { label:"한로로", eventName:"한지수", icon:"📚", portrait:"assets/han_clean_transparent.png", smilePortrait:"assets/han_clean_transparent.png" },
+  jannabi: { label:"잔나비", eventName:"최정훈", icon:"🌙", portrait:"assets/jannabi_clean_transparent.png", smilePortrait:"assets/jannabi_clean_transparent.png" },
+  silica: { label:"실리카겔", eventName:"김한주", icon:"🌀" }
+};
+const scores = { yoon:0, han:0, jannabi:0, silica:0 };
+const encounterCounts = { yoon:0, han:0, jannabi:0, silica:0 };
+const met = { yoon:false, han:false, jannabi:false, silica:false };
+let selectedPosition = "";
+let index = 0;
+let activeEvent = null;
+let eventLineIndex = 0;
+let revealedEventChar = null;
+let lastValueChoice = null;
+
+const bgFiles = {
+  position:"position_bg.png", festival:"festival_bg.png", travel:"travel_bg.png", hobby:"hobby_bg.png", food:"food_bg.png", value:"value_bg.png",
+  ending_yoon:"ending_yoonmarch.png", ending_han:"ending_hanroro.png", ending_jannabi:"ending_jannabi.png", ending_silica:"ending_silicagel.png"
+};
+
+const flow = [
+  { type:"start", progress:"START", question:"", desc:"", choices:[{text:"Press Start Button", className:"start-button", next:true}] },
+  { type:"position", mode:"question-mode", progress:"캐릭터 생성", question:"당신의 밴드 포지션은?", desc:"밴드 데뷔를 앞둔 당신.\n가장 먼저, 당신의 포지션을 정해야 한다.", choices:[
+    {text:"🎤 보컬", position:"보컬"}, {text:"🎸 기타", position:"기타"}, {text:"🎸 베이스", position:"베이스"}, {text:"🥁 드럼", position:"드럼"}, {text:"🎹 키보드", position:"키보드"}
+  ]},
+  { type:"question", mode:"question-mode", bg:"festival", progress:"Q1 / 5", question:"어느 대학교 축제로 갈까?", desc:"밴드를 좋아하는 당신.\n마침 축제 시즌이라 대학교 축제 밴드 공연을 구경하러 가기로 했다.", choices:[
+    {text:"건국대학교", target:"han", score:1, eventType:"festival", university:"건국대학교"},
+    {text:"연세대학교", target:"yoon", score:1, eventType:"festival", university:"연세대학교"},
+    {text:"서울예술대학교", target:"silica", score:1, eventType:"festival", university:"서울예술대학교"},
+    {text:"경희대학교", target:"jannabi", score:1, eventType:"festival", university:"경희대학교"}
+  ]},
+  { type:"question", mode:"question-mode", bg:"travel", progress:"Q2 / 5", question:"방학 여행을 간다면 어디로 갈까?", desc:"방학을 맞이한 당신.\n여행이라도 갈까?", choices:[
+    {text:"부산", target:"han", score:1, eventType:"travel", place:"부산"},
+    {text:"대전", target:"yoon", score:1, eventType:"travel", place:"대전"},
+    {text:"서울", target:"silica", score:1, eventType:"travel", place:"서울"},
+    {text:"경기도", target:"jannabi", score:1, eventType:"travel", place:"경기도"}
+  ]},
+  { type:"question", mode:"question-mode", bg:"hobby", progress:"Q3 / 5", question:"새로운 취미를 가져볼까?", desc:"요즘 들어 새로운 취미를 찾는 당신.\n어떤 취미를 가져볼까?", choices:[
+    {text:"도서관 가기", target:"han", score:1, eventType:"hobby"},
+    {text:"야구장 가기", target:"jannabi", score:1, eventType:"hobby"},
+    {text:"애니메이션 소모임 가입하기", target:"silica", score:1, eventType:"hobby"},
+    {text:"요리학원 다니기", target:"yoon", score:1, eventType:"hobby"}
+  ]},
+  { type:"question", mode:"question-mode", bg:"food", progress:"Q4 / 5", question:"오랜만에 외식이라도 할까?", desc:"오랜만에 외식이라도 할까?\n뭘 먹을까?", choices:[
+    {text:"설렁탕", target:"yoon", score:1, eventType:"food"},
+    {text:"감자탕", target:"han", score:1, eventType:"food"},
+    {text:"냉면", target:"silica", score:1, eventType:"food"},
+    {text:"민트초코", target:"jannabi", score:1, eventType:"food"}
+  ]},
+  { type:"question", mode:"question-mode", bg:"value", progress:"Q5 / 5", question:"음악에서 가장 중요하게 생각하는 것은?", desc:"이제 본격적으로 함께할 밴드 멤버를 구하려는 당신.\n그 전에 스스로에게 먼저 물어보기로 했다.\n\n내가 밴드와 음악을 하면서 가장 중요하게 생각하는 요소는 무엇일까?", choices:[
+    {text:"낭만", target:"yoon", score:2, eventType:"value", finalChoice:"yoon"},
+    {text:"공감", target:"han", score:2, eventType:"value", finalChoice:"han"},
+    {text:"서사", target:"jannabi", score:2, eventType:"value", finalChoice:"jannabi"},
+    {text:"사운드", target:"silica", score:2, eventType:"value", finalChoice:"silica"}
+  ]}
+];
+
+const endings = {
+  yoon: { bg:"ending_yoon", name:"윤마치", desc:"당신은 밴드와 음악에서 낭만과 분위기를 중요하게 생각하는 사람입니다.\n정해진 공식보다, 순간의 감각과 설렘을 따라가는 타입입니다.\n\n당신의 데뷔 무대는 자유롭고 감각적인 분위기로 관객들에게 기분 좋은 여운을 남깁니다.", quote:"“오늘 무대, 분위기 진짜 좋았다.”" },
+  han: { bg:"ending_han", name:"한로로", desc:"당신은 밴드와 음악에서 공감과 진심을 중요하게 생각하는 사람입니다.\n누군가의 마음에 닿는 가사와 감정을 소중하게 여기는 타입입니다.\n\n당신의 데뷔 무대는 솔직한 감정과 따뜻한 에너지로 관객들에게 오래 기억될 순간을 만들어냅니다.", quote:"“이 노래, 오래 기억날 것 같아.”" },
+  jannabi: { bg:"ending_jannabi", name:"잔나비", desc:"당신은 밴드와 음악에서 서사와 장면을 중요하게 생각하는 사람입니다.\n노래 한 곡도 하나의 이야기처럼 남기를 바라는 타입입니다.\n\n당신의 데뷔 무대는 청춘 영화의 한 장면처럼 벅차고 낭만적인 분위기로 관객들을 끌어당깁니다.", quote:"“오늘 공연, 한 편의 이야기 같았다.”" },
+  silica: { bg:"ending_silica", name:"실리카겔", desc:"당신은 밴드와 음악에서 사운드와 감각을 중요하게 생각하는 사람입니다.\n새로운 질감, 독특한 구성, 강렬한 몰입감을 즐기는 타입입니다.\n\n당신의 데뷔 무대는 선명한 사운드와 압도적인 에너지로 관객들에게 강한 인상을 남깁니다.", quote:"“오늘 무대, 사운드가 진짜 인상적이었다.”" }
+};
+
+const screenEl = document.getElementById("screen");
+const bgEl = document.getElementById("bg");
+const progressEl = document.getElementById("progress");
+const characterEl = document.getElementById("character");
+const questionEl = document.getElementById("question");
+const descEl = document.getElementById("desc");
+const choicesEl = document.getElementById("choices");
+
+function setMode(mode) {
+  screenEl.className = mode || "";
+}
+function setBg(key) {
+  if (!key) {
+    bgEl.style.opacity = "0";
+    bgEl.style.backgroundImage = "none";
+    return;
+  }
+  bgEl.style.opacity = ".52";
+  const file = bgFiles[key] || "";
+  bgEl.style.backgroundImage = `linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.58)), url('${file}')`;
+}
+function hasFinalConsonant(name) {
+  const code = name.charCodeAt(name.length - 1);
+  if (code < 0xAC00 || code > 0xD7A3) return false;
+  return ((code - 0xAC00) % 28) !== 0;
+}
+function nameIntro(name) {
+  return `내 이름은 ${name}${hasFinalConsonant(name) ? "이야" : "야"}!`;
+}
+function line(speaker, text, opt={}) { return {speaker, text, ...opt}; }
+
+function renderChar(lineObj) {
+  characterEl.innerHTML = "";
+  if (!lineObj || !lineObj.charKey) return;
+  const c = characters[lineObj.charKey];
+
+  if (c.portrait) {
+    const img = document.createElement("img");
+    img.src = lineObj.smile && c.smilePortrait ? c.smilePortrait : c.portrait;
+    img.className = lineObj.smile ? "portrait smile" : "portrait";
+    characterEl.appendChild(img);
+  } else {
+    const div = document.createElement("div");
+    div.className = "emoji-character";
+    div.textContent = c.icon;
+    characterEl.appendChild(div);
+  }
+}
+
+function getFestivalEvent(choice) {
+  const c = characters[choice.target];
+  return {
+    bg:"festival", progress:"EVENT", title:`${choice.university} 축제에서 만난 사람`,
+    lines:[
+      line("", `${choice.university} 축제에 온 당신. 한 손에는 회오리감자를 들고 공연을 구경하던 중, 사람들 사이에서 누군가와 살짝 부딪힌다.`),
+      line("???", "앗, 죄송합니다!"),
+      line("나", "아니요, 괜찮습니다."),
+      line("???", "저 때문에 떨어트리셨죠? 제가 다시 사드릴게요…!"),
+      line("", "새 회오리감자를 기다리며 둘은 자연스럽게 밴드 이야기를 나누기 시작한다."),
+      line("나", "저도 밴드 좋아해요. 언젠가는 직접 해보고 싶고요."),
+      line("???", "진짜요? 그럼 그냥 축제 보러 온 사람은 아니네요."),
+      line("???", "아, 그러고 보니까 아직 이름도 모르네?"),
+      line(c.eventName, nameIntro(c.eventName), {charKey:choice.target, smile:true}),
+      line("", `그렇게 나는 ${choice.university}에 다니는 ${c.eventName}와 처음 만났고, 신나게 음악 얘기를 나눈 뒤 헤어졌다.`, {charKey:choice.target, smile:true})
+    ], nextText:"다음으로"
+  };
+}
+function getEvent(choice, wasMet) {
+  const c = characters[choice.target];
+  if (choice.eventType === "festival") return getFestivalEvent(choice);
+  if (choice.eventType === "travel") {
+    return {
+      bg:"travel", progress:"EVENT", title: wasMet ? `${choice.place}에서의 재회` : `${choice.place}에서의 첫 만남`,
+      lines: wasMet ? [
+        line("", `${choice.place}에 도착한 당신. 낯선 거리를 걷던 중, 익숙한 목소리가 들린다.`),
+        line(c.eventName, "어? 너 그때 축제에서 봤던 사람 아니야?", {charKey:choice.target}),
+        line("나", "와, 여기서 또 보네요."),
+        line(c.eventName, "이 정도면 우리 밴드 얘기 한 번 더 해야 하는 거 아닌가?", {charKey:choice.target, smile:true}),
+        line("", `${c.eventName}와 다시 만나, 여행지의 밤공기 속에서 음악 이야기를 이어갔다.`, {charKey:choice.target, smile:true})
+      ] : [
+        line("", `${choice.place} 여행 중 작은 공연 포스터 앞에서 발걸음을 멈춘 당신. 옆에 있던 사람이 먼저 말을 건다.`),
+        line("???", "그 공연 보러 가요?"),
+        line("나", "밴드 공연이면 일단 궁금해서요."),
+        line(c.eventName, `좋네요. ${nameIntro(c.eventName)}`, {charKey:choice.target, smile:true}),
+        line("", `그렇게 나는 ${choice.place}에서 ${c.eventName}와 처음 만났고, 짧지만 인상적인 음악 이야기를 나눴다.`, {charKey:choice.target, smile:true})
+      ], nextText:"다음으로"
+    };
+  }
+  if (choice.eventType === "hobby") {
+    return {
+      bg:"hobby", progress:"EVENT", title: wasMet ? `${c.eventName}와 또 마주쳤다` : "새 취미에서 만난 사람",
+      lines: wasMet ? [
+        line("", `새로운 취미를 시작한 곳에서 ${c.eventName}와 다시 마주쳤다.`),
+        line(c.eventName, "우리 은근 자주 보네요?", {charKey:choice.target}),
+        line("나", "그러게요. 취향이 좀 겹치나 봐요."),
+        line(c.eventName, "그럼 오늘도 밴드 얘기 조금만 더 해요.", {charKey:choice.target, smile:true}),
+        line("", `그날 이후 ${c.eventName}와의 거리가 조금 더 가까워진 것 같았다.`, {charKey:choice.target, smile:true})
+      ] : [
+        line("", "새로운 취미를 시작한 첫날, 옆자리에 앉은 사람이 말을 걸어온다."),
+        line("???", "혹시 밴드 좋아해요?"),
+        line("나", "티가 나나요?"),
+        line(c.eventName, `응. 뭔가 그럴 것 같았어. 나는 ${c.eventName}.`, {charKey:choice.target, smile:true}),
+        line("", `그렇게 나는 예상치 못한 취미 모임에서 ${c.eventName}와 처음 알게 되었다.`, {charKey:choice.target, smile:true})
+      ], nextText:"다음으로"
+    };
+  }
+  if (choice.eventType === "food") {
+    return {
+      bg:"food", progress:"EVENT", title: wasMet ? "밥 먹다가 재회" : "식당에서의 첫 만남",
+      lines: wasMet ? [
+        line("", `식당 문을 열자 ${c.eventName}가 먼저 손을 흔든다.`),
+        line(c.eventName, "여기 맛집인 거 어떻게 알았어요?", {charKey:choice.target}),
+        line("나", "그냥 끌려서 왔는데요."),
+        line(c.eventName, "그럼 오늘은 밥 먹으면서 밴드 얘기나 해요.", {charKey:choice.target, smile:true}),
+        line("", "그날 식사는 생각보다 길어졌고, 음악 얘기도 끝나지 않았다.", {charKey:choice.target, smile:true})
+      ] : [
+        line("", "혼자 밥을 먹으려던 순간, 합석을 부탁하는 사람이 있었다."),
+        line("???", "혹시 여기 자리 비었어요?"),
+        line("나", "앉으셔도 돼요."),
+        line(c.eventName, `고마워요. 나는 ${c.eventName}. 밴드 좋아해요?`, {charKey:choice.target, smile:true}),
+        line("", `그렇게 나는 평범한 식당에서 ${c.eventName}와 처음 인사를 나눴다.`, {charKey:choice.target, smile:true})
+      ], nextText:"다음으로"
+    };
+  }
+  return {
+    bg:"value", progress:"EVENT", title:"마지막 선택",
+    lines:[
+      line("", "당신의 대답을 들은 그는 잠시 생각하더니 고개를 끄덕인다."),
+      line(c.eventName, "좋다. 그 마음이면 같이 무대에 설 수 있겠다.", {charKey:choice.target}),
+      line("나", "진짜요?"),
+      line(c.eventName, "응. 이제 데뷔하러 가자.", {charKey:choice.target, smile:true})
+    ], nextText:"결과 보기"
+  };
+}
+
+function renderScreen() {
+  const s = flow[index];
+  setMode(s.type === "start" ? "start-mode" : (s.mode || ""));
+  setBg(s.bg);
+  progressEl.textContent = s.progress || "";
+  characterEl.innerHTML = "";
+  questionEl.textContent = s.question || "";
+  descEl.textContent = s.desc || "";
+  choicesEl.innerHTML = "";
+
+  s.choices.forEach(choice => {
+    const btn = document.createElement("button");
+    btn.textContent = choice.text;
+    if (choice.className) btn.classList.add(choice.className);
+    btn.onclick = () => {
+      if (choice.next) { stopStartBgm(); index++; renderScreen(); return; }
+      if (choice.position) { selectedPosition = choice.position; index++; renderScreen(); return; }
+      const wasMet = met[choice.target];
+      scores[choice.target] += choice.score;
+      encounterCounts[choice.target] += 1;
+      if (choice.finalChoice) lastValueChoice = choice.finalChoice;
+      met[choice.target] = true;
+      renderEvent(getEvent(choice, wasMet));
+    };
+    choicesEl.appendChild(btn);
+  });
+}
+
+function renderEvent(evt) {
+  activeEvent = evt;
+  eventLineIndex = 0;
+  revealedEventChar = null;
+  renderEventLine();
+}
+function renderEventLine() {
+  const l = activeEvent.lines[eventLineIndex];
+  if (l.charKey) revealedEventChar = l.charKey;
+  setMode("event-mode");
+  setBg(activeEvent.bg);
+  progressEl.textContent = activeEvent.progress;
+  questionEl.textContent = revealedEventChar ? characters[revealedEventChar].eventName : activeEvent.title;
+  const displayLine = l.charKey ? l : (revealedEventChar ? {...l, charKey: revealedEventChar, smile: true} : l);
+  renderChar(displayLine);
+  descEl.innerHTML = l.speaker ? `<span class="speaker">${l.speaker}</span>${l.text}` : l.text;
+  choicesEl.innerHTML = "";
+  const btn = document.createElement("button");
+  btn.className = "next-button";
+  const last = eventLineIndex === activeEvent.lines.length - 1;
+  btn.textContent = last ? activeEvent.nextText : "터치해서 계속";
+  btn.onclick = () => {
+    if (!last) { eventLineIndex++; renderEventLine(); }
+    else {
+      if (index === flow.length - 1) renderResult();
+      else { index++; renderScreen(); }
+    }
+  };
+  choicesEl.appendChild(btn);
+}
+function getWinner() {
+  const maxScore = Math.max(...Object.values(scores));
+  let winners = Object.keys(scores).filter(k => scores[k] === maxScore);
+  if (winners.length === 1) return winners[0];
+  const maxMeet = Math.max(...winners.map(k => encounterCounts[k]));
+  winners = winners.filter(k => encounterCounts[k] === maxMeet);
+  if (winners.length === 1) return winners[0];
+  if (lastValueChoice && winners.includes(lastValueChoice)) return lastValueChoice;
+  return winners[0];
+}
+function renderResult() {
+  const key = getWinner();
+  const e = endings[key];
+  setMode("result-mode");
+  setBg(e.bg);
+  progressEl.textContent = "RESULT";
+  renderChar({charKey:key, smile:true});
+  const pos = selectedPosition ? `${selectedPosition} 포지션으로 ` : "";
+  questionEl.innerHTML = `<div class="result-name">축하합니다!</div>당신은 ${pos}<br><strong>${e.name}</strong>와 함께 데뷔했습니다!`;
+  descEl.innerHTML = `${e.desc}<div class="quote">${e.quote}</div><div class="debug">윤마치 ${scores.yoon}점/${encounterCounts.yoon}회 · 한로로 ${scores.han}점/${encounterCounts.han}회 · 잔나비 ${scores.jannabi}점/${encounterCounts.jannabi}회 · 실리카겔 ${scores.silica}점/${encounterCounts.silica}회</div>`;
+  choicesEl.innerHTML = "";
+  const btn = document.createElement("button");
+  btn.textContent = "다시 하기";
+  btn.onclick = () => location.reload();
+  choicesEl.appendChild(btn);
+}
+
+renderScreen();
+</script>
+</body>
+</html>
